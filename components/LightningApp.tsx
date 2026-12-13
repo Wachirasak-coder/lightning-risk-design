@@ -26,7 +26,7 @@ import {
 /* ---------------- ค่าตั้งต้น ---------------- */
 
 // ใส่ลิงก์เพจ Facebook ของ ElectricalEngineerNo.1 ที่นี่ (ว่างไว้ = แสดงเป็นข้อความ)
-const PAGE_URL = "";
+const PAGE_URL = "https://www.facebook.com/share/1EnookGPUD/";
 const STORE_KEY = "lightning-risk-design:v1";
 
 type Num = string; // เก็บค่าที่พิมพ์เป็นข้อความ เพื่อให้ลบแล้วพิมพ์ใหม่ได้
