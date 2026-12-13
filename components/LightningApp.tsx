@@ -258,9 +258,11 @@ function Sketch({ L, H, h, cls, nDown, angle }: { L: number; H: number; h: numbe
   const Ht = H + Math.max(0, h);
   // ทรงกลมด้านนอกแตะปลายหัวล่อฟ้าและพื้น
   const reach = Ht <= r ? Math.sqrt(r * r - (r - Ht) * (r - Ht)) : r;
-  const x0 = -reach - 4;
-  const x1 = L + reach + 4;
-  const top = Math.max(Ht + 6, Ht * 1.25);
+  // มองเห็นด้านข้างอาคารพอประมาณ ไม่ให้ทรงกลมใหญ่จนอาคารเล็กเกินไป
+  const side = Math.min(reach, Math.max(L * 0.6, 10));
+  const x0 = -side - 3;
+  const x1 = L + side + 3;
+  const top = Math.max(Ht + 6, Ht * 1.6);
   const VW = 360;
   const VH = 220;
   const sc = Math.min(VW / (x1 - x0), (VH - 24) / top);
@@ -298,8 +300,9 @@ function Sketch({ L, H, h, cls, nDown, angle }: { L: number; H: number; h: numbe
         {/* มุมป้องกัน */}
         {tan !== null && h > 0 && (
           <>
-            <line x1={X(0)} y1={Y(Ht)} x2={X(-Ht * tan)} y2={Y(0)} stroke="#1B2A4A" strokeOpacity=".35" strokeDasharray="2 3" />
-            <line x1={X(L)} y1={Y(Ht)} x2={X(L + Ht * tan)} y2={Y(0)} stroke="#1B2A4A" strokeOpacity=".35" strokeDasharray="2 3" />
+            {/* กรวยมุมป้องกันวัดจากระดับหลังคา */}
+            <polygon points={`${X(0)},${Y(Ht)} ${X(-h * tan)},${Y(H)} ${X(h * tan)},${Y(H)}`} fill="#1B2A4A" fillOpacity=".06" stroke="#1B2A4A" strokeOpacity=".4" strokeDasharray="2 3" />
+            <polygon points={`${X(L)},${Y(Ht)} ${X(L - h * tan)},${Y(H)} ${X(L + h * tan)},${Y(H)}`} fill="#1B2A4A" fillOpacity=".06" stroke="#1B2A4A" strokeOpacity=".4" strokeDasharray="2 3" />
           </>
         )}
       </g>
@@ -927,7 +930,7 @@ export default function LightningApp() {
               <h4>ภาพด้านข้างอาคาร</h4>
               <Sketch L={r.L} H={r.H} h={d.rodHeight} cls={res.cls} nDown={Math.max(2, Math.ceil(res.down.count / 2))} angle={res.air.angle} />
               <p className="cap">
-                เส้นประสีฟ้า = ทรงกลมกลิ้ง r {res.air.sphereR} ม. · เส้นประจาง = มุมป้องกัน · เส้นแนวดิ่ง = ตัวนำลงดินด้านนี้
+                เส้นประสีฟ้า = ทรงกลมกลิ้ง r {res.air.sphereR} ม. · กรวยจาง = มุมป้องกันที่ระดับหลังคา · เส้นแนวดิ่ง = ตัวนำลงดินด้านนี้
               </p>
             </div>
           </aside>

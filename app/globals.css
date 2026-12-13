@@ -81,11 +81,12 @@ a{color:var(--aqua-deep)}
 /* ช่องกรอก */
 .label{display:block;font-size:14px;font-weight:500;color:var(--navy);margin:14px 0 6px}
 .hint{font-size:12.5px;opacity:.75;margin:4px 0 0}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grid2>div,.grid3>div{min-width:0}
 .field{display:flex;align-items:center;background:var(--mist);border:1.5px solid transparent;border-radius:12px;padding:0 12px;height:52px}
 .field:focus-within{border-color:var(--aqua-dark);background:var(--white)}
-.field input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:20px;font-weight:600;color:var(--navy)}
+.field input{flex:1;min-width:0;width:100%;border:0;background:transparent;outline:none;font-size:20px;font-weight:600;color:var(--navy)}
 .field .unit{font-size:14px;opacity:.7;margin-left:6px;white-space:nowrap}
 .field small{display:block;font-size:11.5px;opacity:.7}
 .mini{font-size:12.5px;opacity:.75;margin-bottom:3px}
