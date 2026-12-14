@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
+import { THEME_KEY, resolveTheme, type Theme } from "../lib/theme.ts";
 import {
   computeAll,
   fmt,
@@ -193,16 +194,45 @@ function Seg<T extends string>(props: { value: T; options: { v: T; label: string
   );
 }
 
-const Tick = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M5 12.5l4.5 4.5L19 7.5" />
+const Logo = ({ className = "logo" }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 64 64" aria-hidden>
+    <rect width="64" height="64" rx="16" fill="#4A9A96" />
+    <path d="M36 8 18 36h12l-4 20 20-30H34z" fill="#FFFFFF" />
   </svg>
 );
 
-const Logo = () => (
-  <svg className="logo" viewBox="0 0 64 64" aria-hidden>
-    <rect width="64" height="64" rx="16" fill="#4A9A96" />
-    <path d="M36 8 18 36h12l-4 20 20-30H34z" fill="#FFFFFF" />
+/* ---------------- ไอคอนเส้นบาง (วาดเอง) ---------------- */
+
+const ICON_PATHS: Record<string, React.ReactNode> = {
+  risk: <path d="M13 2.5 5 13.5h6l-1 8 8-11h-6l1-8z" />,
+  air: (
+    <>
+      <path d="M6 21v-9h12v9M4 21h16M12 12V5" />
+      <circle cx="12" cy="3.6" r="1.3" />
+    </>
+  ),
+  down: <path d="M4 21h16M6 21V9.5L12 5l6 4.5V21M9.5 12v9M14.5 12v9" />,
+  earth: <path d="M12 3v9M5 12h14M7.5 15.5h9M10 19h4" />,
+  spd: (
+    <>
+      <path d="M12 3 5 6v5.5c0 4.3 3 8 7 9.5 4-1.5 7-5.2 7-9.5V6l-7-3z" />
+      <path d="M12.8 8 10.2 12.4h3.4l-1.2 3.8" />
+    </>
+  ),
+  summary: <path d="M7 3h7l5 5v13H7zM14 3v5h5M10 12.5h6M10 16.5h6" />,
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+    </>
+  ),
+  moon: <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />,
+};
+const STEP_ICONS = ["risk", "air", "down", "earth", "spd"];
+
+const Icon = ({ name }: { name: string }) => (
+  <svg className="ico" viewBox="0 0 24 24" aria-hidden>
+    {ICON_PATHS[name]}
   </svg>
 );
 
@@ -237,11 +267,11 @@ function Gauge({ res, compact }: { res: AllResults; compact?: boolean }) {
           </div>
           <div className="legend">
             <span>
-              <i style={{ background: "#E39A2B" }} />
+              <i className="k-base" />
               ไม่ติดตั้ง {sci(base)}
             </span>
             <span>
-              <i style={{ background: "#1B2A4A" }} />
+              <i className="k-prot" />
               Class {res.cls} {sci(prot)}
             </span>
           </div>
@@ -277,52 +307,53 @@ function Sketch({ L, H, h, cls, nDown, angle }: { L: number; H: number; h: numbe
 
   const downs = Array.from({ length: Math.min(nDown, 12) }, (_, i) => (nDown <= 1 ? L / 2 : (i * L) / (Math.min(nDown, 12) - 1)));
   const tan = angle === null ? null : Math.tan((angle * Math.PI) / 180);
+  const clipId = "sk" + useId().replace(/[^a-zA-Z0-9]/g, "");
 
   return (
     <svg viewBox={`0 0 ${VW} ${VH}`} role="img" aria-label="ภาพด้านข้างอาคารพร้อมทรงกลมกลิ้งและหัวล่อฟ้า">
       <defs>
-        <clipPath id="sk">
+        <clipPath id={clipId}>
           <rect x="0" y="0" width={VW} height={gy} />
         </clipPath>
       </defs>
-      <g clipPath="url(#sk)">
+      <g clipPath={`url(#${clipId})`}>
         {/* ทรงกลมด้านนอก */}
         {Ht <= r && (
           <>
-            <circle cx={X(-reach)} cy={Y(r)} r={r * sc} fill="#7FC8C4" fillOpacity=".14" stroke="#4A9A96" strokeDasharray="4 4" />
-            <circle cx={X(L + reach)} cy={Y(r)} r={r * sc} fill="#7FC8C4" fillOpacity=".14" stroke="#4A9A96" strokeDasharray="4 4" />
+            <circle className="sk-sphere" cx={X(-reach)} cy={Y(r)} r={r * sc} />
+            <circle className="sk-sphere" cx={X(L + reach)} cy={Y(r)} r={r * sc} />
           </>
         )}
         {/* ทรงกลมระหว่างหัวล่อฟ้า */}
         {cyMid !== null && (
-          <circle cx={X(L / 2)} cy={Y(cyMid)} r={r * sc} fill="#7FC8C4" fillOpacity=".14" stroke={midTouchesRoof ? "#E39A2B" : "#4A9A96"} strokeDasharray="4 4" />
+          <circle className={"sk-sphere" + (midTouchesRoof ? " touch" : "")} cx={X(L / 2)} cy={Y(cyMid)} r={r * sc} />
         )}
         {/* มุมป้องกัน */}
         {tan !== null && h > 0 && (
           <>
             {/* กรวยมุมป้องกันวัดจากระดับหลังคา */}
-            <polygon points={`${X(0)},${Y(Ht)} ${X(-h * tan)},${Y(H)} ${X(h * tan)},${Y(H)}`} fill="#1B2A4A" fillOpacity=".06" stroke="#1B2A4A" strokeOpacity=".4" strokeDasharray="2 3" />
-            <polygon points={`${X(L)},${Y(Ht)} ${X(L - h * tan)},${Y(H)} ${X(L + h * tan)},${Y(H)}`} fill="#1B2A4A" fillOpacity=".06" stroke="#1B2A4A" strokeOpacity=".4" strokeDasharray="2 3" />
+            <polygon points={`${X(0)},${Y(Ht)} ${X(-h * tan)},${Y(H)} ${X(h * tan)},${Y(H)}`} className="sk-cone" />
+            <polygon points={`${X(L)},${Y(Ht)} ${X(L - h * tan)},${Y(H)} ${X(L + h * tan)},${Y(H)}`} className="sk-cone" />
           </>
         )}
       </g>
       {/* อาคาร */}
-      <rect x={X(0)} y={Y(H)} width={L * sc} height={H * sc} rx="3" fill="#FFFFFF" stroke="#1B2A4A" strokeWidth="1.5" />
+      <rect className="sk-bldg" x={X(0)} y={Y(H)} width={L * sc} height={H * sc} rx="3" />
       {/* ตัวนำลงดิน */}
       {downs.map((x, i) => (
-        <line key={i} x1={X(x)} y1={Y(H)} x2={X(x)} y2={gy} stroke="#4A9A96" strokeWidth="2" />
+        <line className="sk-down" key={i} x1={X(x)} y1={Y(H)} x2={X(x)} y2={gy} />
       ))}
       {/* หัวล่อฟ้า */}
       {h > 0 &&
         [0, L].map((x) => (
           <g key={x}>
-            <line x1={X(x)} y1={Y(H)} x2={X(x)} y2={Y(Ht)} stroke="#1B2A4A" strokeWidth="2.5" />
-            <circle cx={X(x)} cy={Y(Ht)} r="3" fill="#1B2A4A" />
+            <line className="sk-rod" x1={X(x)} y1={Y(H)} x2={X(x)} y2={Y(Ht)} />
+            <circle className="sk-tip" cx={X(x)} cy={Y(Ht)} r="3" />
           </g>
         ))}
       {/* พื้นดิน */}
-      <line x1="0" y1={gy} x2={VW} y2={gy} stroke="#3A4A4A" strokeWidth="1.5" />
-      <text x={X(L / 2)} y={gy + 12} textAnchor="middle" fontSize="10" fill="#3A4A4A">
+      <line className="sk-ground" x1="0" y1={gy} x2={VW} y2={gy} />
+      <text className="sk-text" x={X(L / 2)} y={gy + 12} textAnchor="middle">
         {fmt(L, 1)} ม.
       </text>
     </svg>
@@ -352,7 +383,36 @@ export default function LightningApp() {
   const [s, setS] = useState<AppState>(INITIAL);
   const [loaded, setLoaded] = useState(false);
   const [toast, setToast] = useState("");
-  const stepRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const [theme, setTheme] = useState<Theme>("light");
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      let stored: string | null = null;
+      try {
+        stored = localStorage.getItem(THEME_KEY);
+      } catch {
+        /* ไม่เป็นไร */
+      }
+      const t = resolveTheme(stored, mq.matches);
+      document.documentElement.dataset.theme = t;
+      setTheme(t);
+    };
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+
+  const toggleTheme = () => {
+    const t: Theme = theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = t;
+    setTheme(t);
+    try {
+      localStorage.setItem(THEME_KEY, t);
+    } catch {
+      /* ไม่เป็นไร */
+    }
+  };
 
   useEffect(() => {
     const m = location.hash.match(/s=([A-Za-z0-9_-]+)/);
@@ -389,21 +449,20 @@ export default function LightningApp() {
     setTimeout(() => setToast(""), 2200);
   };
 
+  const toTop = () => setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 30);
   const goto = (i: number) => {
     setS((p) => ({ ...p, open: i }));
-    setTimeout(() => stepRefs.current[Math.min(i, 4)]?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    toTop();
   };
   const next = (i: number) => {
     setS((p) => {
       const done = [...p.done];
       done[i] = true;
       const nextOpen = done.findIndex((x, k) => !x && k > i);
-      return { ...p, done, open: nextOpen === -1 ? 5 : nextOpen };
+      const firstMissing = done.findIndex((x) => !x);
+      return { ...p, done, open: nextOpen !== -1 ? nextOpen : firstMissing !== -1 ? firstMissing : 5 };
     });
-    setTimeout(() => {
-      const el = i + 1 <= 4 ? stepRefs.current[i + 1] : document.getElementById("summary");
-      el?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 60);
+    toTop();
   };
 
   const risk = res.risk;
@@ -793,63 +852,117 @@ export default function LightningApp() {
   );
 
   const allDone = s.done.every(Boolean);
+  const missing = s.done.map((x, i) => (x ? 0 : i + 1)).filter(Boolean);
+  const lockedHint = `ยืนยันให้ครบ 5 ขั้นก่อน เหลือขั้น ${missing.join(", ")}`;
+  const view = s.open >= 5 && !allDone ? missing[0] - 1 : Math.min(s.open, 5);
+  const openSummary = () => {
+    if (!allDone) {
+      flash(lockedHint);
+      return;
+    }
+    goto(5);
+  };
+  const navTitles = ["ประเมินความเสี่ยง", "ตัวนำล่อฟ้า", "ตัวนำลงดิน", "ระยะแยก รากดิน", "เลือก SPD"];
+  const tabTitles = ["ความเสี่ยง", "ล่อฟ้า", "ลงดิน", "ระยะแยก", "SPD"];
+  const badge = (
+    <span className="badge" aria-hidden>
+      <svg viewBox="0 0 24 24">
+        <path d="M5 12.5l4.5 4.5L19 7.5" />
+      </svg>
+    </span>
+  );
+  const themeLabel = theme === "dark" ? "โหมดสว่าง" : "โหมดมืด";
+  const themeButton = (
+    <button type="button" className="theme-btn" onClick={toggleTheme} aria-label={`เปลี่ยนเป็น${themeLabel}`} title={`เปลี่ยนเป็น${themeLabel}`}>
+      <Icon name={theme === "dark" ? "sun" : "moon"} />
+      <span className="t">{themeLabel}</span>
+    </button>
+  );
+  const credit = (
+    <div className="foot">
+      <p>แจกฟรีโดย {footCredit}</p>
+      <p>ผลคำนวณเบื้องต้นตาม วสท. 2565 / IEC 62305 ไม่ใช่รายงานยื่นขออนุญาต ค่าที่กรอกเก็บไว้ในเครื่องของคุณเท่านั้น</p>
+    </div>
+  );
+  const resultBoxes = (
+    <>
+      <div className="box">
+        <h4>ความเสี่ยงต่อชีวิต R1</h4>
+        <div className="row">
+          <span className="tag">Class {res.cls}</span>
+          <span>{reqText}</span>
+        </div>
+        <Gauge res={res} />
+      </div>
+      <div className="box sketch">
+        <h4>ภาพด้านข้างอาคาร</h4>
+        <Sketch L={r.L} H={r.H} h={d.rodHeight} cls={res.cls} nDown={Math.max(2, Math.ceil(res.down.count / 2))} angle={res.air.angle} />
+        <p className="cap">
+          เส้นประสีฟ้า = ทรงกลมกลิ้ง r {res.air.sphereR} ม. · กรวยจาง = มุมป้องกันที่ระดับหลังคา · เส้นสีเขียว = ตัวนำลงดินด้านนี้
+        </p>
+      </div>
+      {credit}
+    </>
+  );
 
   return (
     <>
-      <main className="page">
-        <header className="top">
-          <Logo />
-          <div className="brand">
-            <h1>
-              Lightning Risk <span>&amp;</span> Design
-            </h1>
-            <p>ประเมินความเสี่ยงและออกแบบระบบป้องกันฟ้าผ่า ตาม วสท. 2565</p>
-          </div>
-        </header>
+      <div className="shell">
+        <nav className="nav" aria-label="ขั้นตอน">
+          <a className="home" href="#" onClick={(e) => (e.preventDefault(), goto(0))} title="Lightning Risk & Design">
+            <Logo />
+            <b>
+              Lightning Risk &amp; Design
+            </b>
+          </a>
+          {navTitles.map((t, i) => (
+            <button
+              key={i}
+              type="button"
+              className={"nav-item" + (view === i ? " on" : "")}
+              onClick={() => goto(i)}
+              aria-current={view === i ? "step" : undefined}
+              title={s.done[i] ? `${titles[i]}: ${folds[i]}` : titles[i]}
+            >
+              <span className="ico-wrap">
+                <Icon name={STEP_ICONS[i]} />
+                {s.done[i] && badge}
+              </span>
+              <span className="t">{t}</span>
+            </button>
+          ))}
+          <button
+            type="button"
+            className={"nav-cta" + (allDone ? "" : " locked")}
+            onClick={openSummary}
+            aria-disabled={!allDone}
+            title={allDone ? "สรุปผล" : lockedHint}
+          >
+            <Icon name="summary" />
+            <span className="t">สรุปผล</span>
+          </button>
+          {!allDone && <p className="nav-hint">{lockedHint}</p>}
+          <div className="nav-foot">{themeButton}</div>
+        </nav>
 
-        <div className="strip">
-          <span className="tag">Class {res.cls}</span>
-          <div className="gauge">
+        <main className="main">
+          <div className="topbar">
+            <Logo className="logo-s" />
+            <span className="tag">Class {res.cls}</span>
             <Gauge res={res} compact />
+            {themeButton}
           </div>
-        </div>
 
-        <div className="layout">
-          <section>
-            <ol className="timeline">
-              {titles.map((t, i) => {
-                const isOpen = s.open === i;
-                const isDone = s.done[i];
-                return (
-                  <li key={i} ref={(el) => void (stepRefs.current[i] = el)} className={"step" + (isOpen ? " open" : "") + (isDone && !isOpen ? " done" : "")}>
-                    <span className="node">{isDone && !isOpen ? <Tick /> : i + 1}</span>
-                    {isOpen ? (
-                      <div className="card">
-                        <h2>{t}</h2>
-                        {stepBody(i)}
-                        <div className="actions">
-                          <button type="button" className="btn" onClick={() => next(i)}>
-                            {i < 4 ? "ถัดไป" : "ดูสรุป"}
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <button type="button" className="fold" onClick={() => goto(i)}>
-                        <b>{t}</b>
-                        <span className="sum">{isDone ? folds[i] : "ยังไม่ได้ทำ"}</span>
-                        <span className="edit">{isDone ? "แก้ไข" : "เปิด"}</span>
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
+          <header className="main-head">
+            <h1>{view === 5 ? "สรุปผล" : titles[view]}</h1>
+            <p>{view === 5 ? "ประเมินความเสี่ยงและออกแบบระบบป้องกันฟ้าผ่า ตาม วสท. 2565" : `ขั้นที่ ${view + 1} จาก 5`}</p>
+          </header>
 
-            {allDone && (
-              <div id="summary" className="card summary">
+          <div className="main-body">
+            {view === 5 ? (
+<div id="summary" className="summary">
                 <div className="head">
                   <div>
-                    <h2>สรุปผล</h2>
                     <p className="lead">
                       {PRESETS[r.type].label} {fmt(r.L)} × {fmt(r.W)} × {fmt(r.H)} ม.
                     </p>
@@ -914,34 +1027,41 @@ export default function LightningApp() {
                 </div>
                 <p className="note">ผลเบื้องต้นตาม วสท. 2565 / IEC 62305 ต้องให้วิศวกรตรวจสอบกับต้นฉบับมาตรฐานก่อนใช้งานจริง</p>
               </div>
+            ) : (
+              <>
+                {stepBody(view)}
+                <div className="actions">
+                  <button type="button" className="btn" onClick={() => next(view)}>
+                    {view < 4 ? "ถัดไป" : "ดูสรุป"}
+                  </button>
+                </div>
+              </>
             )}
-          </section>
+          </div>
 
-          <aside className="panel">
-            <div className="card">
-              <h4>ความเสี่ยงต่อชีวิต R1</h4>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-                <span className="tag">Class {res.cls}</span>
-                <span style={{ fontSize: 14 }}>{reqText}</span>
-              </div>
-              <Gauge res={res} />
-            </div>
-            <div className="card sketch">
-              <h4>ภาพด้านข้างอาคาร</h4>
-              <Sketch L={r.L} H={r.H} h={d.rodHeight} cls={res.cls} nDown={Math.max(2, Math.ceil(res.down.count / 2))} angle={res.air.angle} />
-              <p className="cap">
-                เส้นประสีฟ้า = ทรงกลมกลิ้ง r {res.air.sphereR} ม. · กรวยจาง = มุมป้องกันที่ระดับหลังคา · เส้นแนวดิ่ง = ตัวนำลงดินด้านนี้
-              </p>
-            </div>
-          </aside>
-        </div>
+          <div className="inline-results">{resultBoxes}</div>
+        </main>
 
-        <footer className="foot">
-          <p>แจกฟรีโดย {footCredit}</p>
-          <p>ผลคำนวณเบื้องต้นตาม วสท. 2565 / IEC 62305 ไม่ใช่รายงานยื่นขออนุญาต ค่าที่กรอกเก็บไว้ในเครื่องของคุณเท่านั้น</p>
-        </footer>
-        {toast && <div className="toast">{toast}</div>}
-      </main>
+        <aside className="aside">
+          <div className="aside-in">{resultBoxes}</div>
+        </aside>
+      </div>
+
+      <nav className="tabbar" aria-label="ขั้นตอน">
+        {tabTitles.map((t, i) => (
+          <button key={i} type="button" className={"tab" + (view === i ? " on" : "")} onClick={() => goto(i)} aria-current={view === i ? "step" : undefined} aria-label={titles[i]}>
+            <span className="ico-wrap">
+              <Icon name={STEP_ICONS[i]} />
+              {s.done[i] && badge}
+            </span>
+            <span className="t">{t}</span>
+          </button>
+        ))}
+      </nav>
+      <button type="button" className={"fab" + (allDone ? "" : " locked")} onClick={openSummary} aria-label="สรุปผล" title={allDone ? "สรุปผล" : lockedHint}>
+        <Icon name="summary" />
+      </button>
+      {toast && <div className="toast" role="status">{toast}</div>}
 
       {/* หน้าพิมพ์ A4 */}
       <div className="sheet">
