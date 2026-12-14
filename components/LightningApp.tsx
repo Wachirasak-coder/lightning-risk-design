@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   computeAll,
   fmt,
@@ -206,6 +206,42 @@ const Logo = () => (
   </svg>
 );
 
+/* ---------------- ไอคอนเส้นบาง (วาดเอง) ---------------- */
+
+const Ico = ({ children }: { children: React.ReactNode }) => (
+  <svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    {children}
+  </svg>
+);
+const STEP_ICONS = [
+  // ประเมินความเสี่ยง: เกจครึ่งวง
+  <Ico key="0"><path d="M3.5 16a8.5 8.5 0 0 1 17 0" /><path d="M12 16l4-5" /><circle cx="12" cy="16" r="1.2" /><path d="M3.5 19.5h17" /></Ico>,
+  // ตัวนำล่อฟ้า: หลังคากับหัวล่อฟ้า
+  <Ico key="1"><path d="M12 3v7" /><path d="M10.5 4.5 12 3l1.5 1.5" /><path d="M4 21V12l8-2 8 2v9" /><path d="M9 21v-4h6v4" /></Ico>,
+  // ตัวนำลงดิน: อาคารกับสายลงดิน
+  <Ico key="2"><rect x="5" y="4" width="10" height="16" rx="1.5" /><path d="M19 4v13" /><path d="M16.5 14.5 19 17l2.5-2.5" /><path d="M8 8h4M8 12h4" /></Ico>,
+  // ระยะแยกและรากสายดิน: สัญลักษณ์ดิน
+  <Ico key="3"><path d="M12 3v9" /><path d="M5 12h14" /><path d="M7.5 15.5h9" /><path d="M10 19h4" /></Ico>,
+  // SPD: กล่องกับคลื่นกระชาก
+  <Ico key="4"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M7 13h3l1.5-4 2 7 1.5-3h2" /></Ico>,
+];
+const IcoSummary = () => (
+  <Ico><rect x="5" y="3.5" width="14" height="17" rx="2" /><path d="M8.5 8h7M8.5 12h7M8.5 16h4" /></Ico>
+);
+const IcoMoon = () => (
+  <Ico><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></Ico>
+);
+const IcoSun = () => (
+  <Ico><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></Ico>
+);
+
+/* ---------------- ขาว/ดำ (เก็บแยกจากค่าที่กรอก) ---------------- */
+
+const THEME_KEY = "lightning-risk-design:theme";
+type Theme = "light" | "dark";
+const systemTheme = (): Theme =>
+  typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+
 /* ---------------- เกจความเสี่ยง ---------------- */
 
 const LOG_MIN = -7;
@@ -237,11 +273,11 @@ function Gauge({ res, compact }: { res: AllResults; compact?: boolean }) {
           </div>
           <div className="legend">
             <span>
-              <i style={{ background: "#E39A2B" }} />
+              <i className="lg-base" />
               ไม่ติดตั้ง {sci(base)}
             </span>
             <span>
-              <i style={{ background: "#1B2A4A" }} />
+              <i className="lg-prot" />
               Class {res.cls} {sci(prot)}
             </span>
           </div>
@@ -289,40 +325,40 @@ function Sketch({ L, H, h, cls, nDown, angle }: { L: number; H: number; h: numbe
         {/* ทรงกลมด้านนอก */}
         {Ht <= r && (
           <>
-            <circle cx={X(-reach)} cy={Y(r)} r={r * sc} fill="#7FC8C4" fillOpacity=".14" stroke="#4A9A96" strokeDasharray="4 4" />
-            <circle cx={X(L + reach)} cy={Y(r)} r={r * sc} fill="#7FC8C4" fillOpacity=".14" stroke="#4A9A96" strokeDasharray="4 4" />
+            <circle className="sk-sphere" cx={X(-reach)} cy={Y(r)} r={r * sc} strokeDasharray="4 4" />
+            <circle className="sk-sphere" cx={X(L + reach)} cy={Y(r)} r={r * sc} strokeDasharray="4 4" />
           </>
         )}
         {/* ทรงกลมระหว่างหัวล่อฟ้า */}
         {cyMid !== null && (
-          <circle cx={X(L / 2)} cy={Y(cyMid)} r={r * sc} fill="#7FC8C4" fillOpacity=".14" stroke={midTouchesRoof ? "#E39A2B" : "#4A9A96"} strokeDasharray="4 4" />
+          <circle className={"sk-sphere" + (midTouchesRoof ? " hit" : "")} cx={X(L / 2)} cy={Y(cyMid)} r={r * sc} strokeDasharray="4 4" />
         )}
         {/* มุมป้องกัน */}
         {tan !== null && h > 0 && (
           <>
             {/* กรวยมุมป้องกันวัดจากระดับหลังคา */}
-            <polygon points={`${X(0)},${Y(Ht)} ${X(-h * tan)},${Y(H)} ${X(h * tan)},${Y(H)}`} fill="#1B2A4A" fillOpacity=".06" stroke="#1B2A4A" strokeOpacity=".4" strokeDasharray="2 3" />
-            <polygon points={`${X(L)},${Y(Ht)} ${X(L - h * tan)},${Y(H)} ${X(L + h * tan)},${Y(H)}`} fill="#1B2A4A" fillOpacity=".06" stroke="#1B2A4A" strokeOpacity=".4" strokeDasharray="2 3" />
+            <polygon className="sk-cone" points={`${X(0)},${Y(Ht)} ${X(-h * tan)},${Y(H)} ${X(h * tan)},${Y(H)}`} strokeDasharray="2 3" />
+            <polygon className="sk-cone" points={`${X(L)},${Y(Ht)} ${X(L - h * tan)},${Y(H)} ${X(L + h * tan)},${Y(H)}`} strokeDasharray="2 3" />
           </>
         )}
       </g>
       {/* อาคาร */}
-      <rect x={X(0)} y={Y(H)} width={L * sc} height={H * sc} rx="3" fill="#FFFFFF" stroke="#1B2A4A" strokeWidth="1.5" />
+      <rect className="sk-bldg" x={X(0)} y={Y(H)} width={L * sc} height={H * sc} rx="3" strokeWidth="1.5" />
       {/* ตัวนำลงดิน */}
       {downs.map((x, i) => (
-        <line key={i} x1={X(x)} y1={Y(H)} x2={X(x)} y2={gy} stroke="#4A9A96" strokeWidth="2" />
+        <line key={i} className="sk-down" x1={X(x)} y1={Y(H)} x2={X(x)} y2={gy} strokeWidth="2" />
       ))}
       {/* หัวล่อฟ้า */}
       {h > 0 &&
         [0, L].map((x) => (
           <g key={x}>
-            <line x1={X(x)} y1={Y(H)} x2={X(x)} y2={Y(Ht)} stroke="#1B2A4A" strokeWidth="2.5" />
-            <circle cx={X(x)} cy={Y(Ht)} r="3" fill="#1B2A4A" />
+            <line className="sk-rod" x1={X(x)} y1={Y(H)} x2={X(x)} y2={Y(Ht)} strokeWidth="2.5" />
+            <circle className="sk-tip" cx={X(x)} cy={Y(Ht)} r="3" />
           </g>
         ))}
       {/* พื้นดิน */}
-      <line x1="0" y1={gy} x2={VW} y2={gy} stroke="#3A4A4A" strokeWidth="1.5" />
-      <text x={X(L / 2)} y={gy + 12} textAnchor="middle" fontSize="10" fill="#3A4A4A">
+      <line className="sk-ground" x1="0" y1={gy} x2={VW} y2={gy} strokeWidth="1.5" />
+      <text className="sk-text" x={X(L / 2)} y={gy + 12} textAnchor="middle" fontSize="10">
         {fmt(L, 1)} ม.
       </text>
     </svg>
@@ -352,7 +388,28 @@ export default function LightningApp() {
   const [s, setS] = useState<AppState>(INITIAL);
   const [loaded, setLoaded] = useState(false);
   const [toast, setToast] = useState("");
-  const stepRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const [theme, setTheme] = useState<Theme>("light");
+
+  useEffect(() => {
+    let t: Theme = systemTheme();
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === "light" || saved === "dark") t = saved;
+    } catch {
+      /* ไม่เป็นไร */
+    }
+    setTheme(t);
+  }, []);
+  const toggleTheme = () => {
+    const t: Theme = theme === "dark" ? "light" : "dark";
+    setTheme(t);
+    document.documentElement.dataset.theme = t;
+    try {
+      localStorage.setItem(THEME_KEY, t);
+    } catch {
+      /* ไม่เป็นไร */
+    }
+  };
 
   useEffect(() => {
     const m = location.hash.match(/s=([A-Za-z0-9_-]+)/);
@@ -389,9 +446,10 @@ export default function LightningApp() {
     setTimeout(() => setToast(""), 2200);
   };
 
+  const toTop = () => setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 30);
   const goto = (i: number) => {
     setS((p) => ({ ...p, open: i }));
-    setTimeout(() => stepRefs.current[Math.min(i, 4)]?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    toTop();
   };
   const next = (i: number) => {
     setS((p) => {
@@ -400,10 +458,7 @@ export default function LightningApp() {
       const nextOpen = done.findIndex((x, k) => !x && k > i);
       return { ...p, done, open: nextOpen === -1 ? 5 : nextOpen };
     });
-    setTimeout(() => {
-      const el = i + 1 <= 4 ? stepRefs.current[i + 1] : document.getElementById("summary");
-      el?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 60);
+    toTop();
   };
 
   const risk = res.risk;
@@ -793,155 +848,229 @@ export default function LightningApp() {
   );
 
   const allDone = s.done.every(Boolean);
+  const remaining = s.done.map((x, i) => (x ? 0 : i + 1)).filter(Boolean);
+  const remainText = `เหลือขั้น ${remaining.join(", ")}`;
+  const firstUndone = s.done.findIndex((x) => !x);
+  // ขั้นที่แสดงตรงกลาง: 0–4 หรือ 5 = สรุปผล (เปิดได้เมื่อยืนยันครบ 5 ขั้น)
+  const view = s.open >= 5 ? (allDone ? 5 : Math.max(0, firstUndone)) : s.open;
+  const openSummary = () => {
+    if (!allDone) {
+      flash(`ยืนยันให้ครบก่อน ${remainText}`);
+      return;
+    }
+    up({ open: 5 });
+    toTop();
+  };
+  const R1base = risk.levels[0].R1;
+  const R1prot = risk.levels.find((l) => l.level === res.cls)!.R1;
+
+  const nav = (
+    <nav className="nav" aria-label="ขั้นตอน">
+      <div className="nav-brand">
+        <Logo />
+        <span className="nav-name">Lightning Risk &amp; Design</span>
+      </div>
+      <ul className="nav-list">
+        {titles.map((t, i) => (
+          <li key={i}>
+            <button
+              type="button"
+              className={"nav-item" + (view === i ? " on" : "")}
+              aria-current={view === i ? "step" : undefined}
+              onClick={() => goto(i)}
+              title={t}
+            >
+              <span className="nav-ico">
+                {STEP_ICONS[i]}
+                {s.done[i] && (
+                  <span className="nav-tick">
+                    <Tick />
+                  </span>
+                )}
+              </span>
+              <span className="nav-label">
+                {i + 1}. {t}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className={"btn big nav-cta" + (allDone ? "" : " dim")} onClick={openSummary} aria-disabled={!allDone} title="สรุปผล">
+        <span className="nav-cta-ico">
+          <IcoSummary />
+        </span>
+        <span className="nav-cta-label">สรุปผล</span>
+      </button>
+      {!allDone && <p className="nav-remain">{remainText}</p>}
+      <button type="button" className="nav-item theme" onClick={toggleTheme} title={theme === "dark" ? "พื้นขาว" : "พื้นดำ"}>
+        <span className="nav-ico">{theme === "dark" ? <IcoSun /> : <IcoMoon />}</span>
+        <span className="nav-label">{theme === "dark" ? "พื้นขาว" : "พื้นดำ"}</span>
+      </button>
+    </nav>
+  );
+
+  const summaryView = (
+    <div id="summary" className="summary">
+      <div className="head">
+        <div>
+          <p className="lead">
+            {PRESETS[r.type].label} {fmt(r.L)} × {fmt(r.W)} × {fmt(r.H)} ม.
+          </p>
+        </div>
+        <span className="tag">Class {res.cls}</span>
+      </div>
+      <div className="rows">
+        <div className="cell">
+          <span>R1 ไม่ติดตั้ง / ติดตั้ง Class {res.cls}</span>
+          <b className="num">
+            {sci(R1base)} / {sci(R1prot)}
+          </b>
+        </div>
+        <div className="cell">
+          <span>ผลประเมิน</span>
+          <b>{reqText}</b>
+        </div>
+        <div className="cell">
+          <span>ทรงกลมกลิ้ง / ตาข่าย</span>
+          <b className="num">
+            r {res.air.sphereR} ม. / {res.air.mesh}×{res.air.mesh} ม.
+          </b>
+        </div>
+        <div className="cell">
+          <span>มุมป้องกัน (หัวล่อฟ้า {fmt(d.rodHeight)} ม.)</span>
+          <b className="num">{res.air.angle === null ? "ใช้ไม่ได้" : fmt(res.air.angle, 0) + "°"}</b>
+        </div>
+        <div className="cell">
+          <span>ตัวนำลงดิน</span>
+          <b className="num">
+            {res.down.count} เส้น ห่างไม่เกิน {res.down.spacing} ม.
+          </b>
+        </div>
+        <div className="cell">
+          <span>ระยะแยก s</span>
+          <b className="num">{fmt(res.sep.s, 2)} ม.</b>
+        </div>
+        <div className="cell">
+          <span>รากสายดิน l1</span>
+          <b className="num">{fmt(res.earth.l1, 1)} ม.</b>
+        </div>
+        <div className="cell">
+          <span>SPD Type 1 / Type 2</span>
+          <b className="num">
+            {fmt(res.spd.type1.iimpPerPole, 2)} kA/ขั้ว / In {res.spd.type2.inKa} kA
+          </b>
+        </div>
+      </div>
+      <div className="btnrow">
+        <button type="button" className="btn" onClick={copyText}>
+          คัดลอกผล
+        </button>
+        <button type="button" className="btn ghost" onClick={shareLink}>
+          แชร์ลิงก์
+        </button>
+        <button type="button" className="btn ghost" onClick={() => window.print()}>
+          พิมพ์สรุป
+        </button>
+        <button type="button" className="btn ghost" onClick={reset}>
+          เริ่มใหม่
+        </button>
+      </div>
+      <p className="note">ผลเบื้องต้นตาม วสท. 2565 / IEC 62305 ต้องให้วิศวกรตรวจสอบกับต้นฉบับมาตรฐานก่อนใช้งานจริง</p>
+    </div>
+  );
+
+  const foot = (
+    <footer className="foot">
+      <p>แจกฟรีโดย {footCredit}</p>
+      <p>ผลคำนวณเบื้องต้นตาม วสท. 2565 / IEC 62305 ไม่ใช่รายงานยื่นขออนุญาต ค่าที่กรอกเก็บไว้ในเครื่องของคุณเท่านั้น</p>
+    </footer>
+  );
 
   return (
     <>
-      <main className="page">
-        <header className="top">
-          <Logo />
-          <div className="brand">
-            <h1>
-              Lightning Risk <span>&amp;</span> Design
-            </h1>
-            <p>ประเมินความเสี่ยงและออกแบบระบบป้องกันฟ้าผ่า ตาม วสท. 2565</p>
-          </div>
-        </header>
+      <div className="page">
+        {nav}
 
-        <div className="strip">
-          <span className="tag">Class {res.cls}</span>
-          <div className="gauge">
-            <Gauge res={res} compact />
-          </div>
-        </div>
-
-        <div className="layout">
-          <section>
-            <ol className="timeline">
-              {titles.map((t, i) => {
-                const isOpen = s.open === i;
-                const isDone = s.done[i];
-                return (
-                  <li key={i} ref={(el) => void (stepRefs.current[i] = el)} className={"step" + (isOpen ? " open" : "") + (isDone && !isOpen ? " done" : "")}>
-                    <span className="node">{isDone && !isOpen ? <Tick /> : i + 1}</span>
-                    {isOpen ? (
-                      <div className="card">
-                        <h2>{t}</h2>
-                        {stepBody(i)}
-                        <div className="actions">
-                          <button type="button" className="btn" onClick={() => next(i)}>
-                            {i < 4 ? "ถัดไป" : "ดูสรุป"}
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <button type="button" className="fold" onClick={() => goto(i)}>
-                        <b>{t}</b>
-                        <span className="sum">{isDone ? folds[i] : "ยังไม่ได้ทำ"}</span>
-                        <span className="edit">{isDone ? "แก้ไข" : "เปิด"}</span>
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-
-            {allDone && (
-              <div id="summary" className="card summary">
-                <div className="head">
-                  <div>
-                    <h2>สรุปผล</h2>
-                    <p className="lead">
-                      {PRESETS[r.type].label} {fmt(r.L)} × {fmt(r.W)} × {fmt(r.H)} ม.
-                    </p>
-                  </div>
-                  <span className="tag">Class {res.cls}</span>
-                </div>
-                <div className="rows">
-                  <div className="cell">
-                    <span>R1 ไม่ติดตั้ง / ติดตั้ง Class {res.cls}</span>
-                    <b className="num">
-                      {sci(risk.levels[0].R1)} / {sci(risk.levels.find((l) => l.level === res.cls)!.R1)}
-                    </b>
-                  </div>
-                  <div className="cell">
-                    <span>ผลประเมิน</span>
-                    <b>{reqText}</b>
-                  </div>
-                  <div className="cell">
-                    <span>ทรงกลมกลิ้ง / ตาข่าย</span>
-                    <b className="num">
-                      r {res.air.sphereR} ม. / {res.air.mesh}×{res.air.mesh} ม.
-                    </b>
-                  </div>
-                  <div className="cell">
-                    <span>มุมป้องกัน (หัวล่อฟ้า {fmt(d.rodHeight)} ม.)</span>
-                    <b className="num">{res.air.angle === null ? "ใช้ไม่ได้" : fmt(res.air.angle, 0) + "°"}</b>
-                  </div>
-                  <div className="cell">
-                    <span>ตัวนำลงดิน</span>
-                    <b className="num">
-                      {res.down.count} เส้น ห่างไม่เกิน {res.down.spacing} ม.
-                    </b>
-                  </div>
-                  <div className="cell">
-                    <span>ระยะแยก s</span>
-                    <b className="num">{fmt(res.sep.s, 2)} ม.</b>
-                  </div>
-                  <div className="cell">
-                    <span>รากสายดิน l1</span>
-                    <b className="num">{fmt(res.earth.l1, 1)} ม.</b>
-                  </div>
-                  <div className="cell">
-                    <span>SPD Type 1 / Type 2</span>
-                    <b className="num">
-                      {fmt(res.spd.type1.iimpPerPole, 2)} kA/ขั้ว / In {res.spd.type2.inKa} kA
-                    </b>
-                  </div>
-                </div>
-                <div className="btnrow">
-                  <button type="button" className="btn" onClick={copyText}>
-                    คัดลอกผล
-                  </button>
-                  <button type="button" className="btn ghost" onClick={shareLink}>
-                    แชร์ลิงก์
-                  </button>
-                  <button type="button" className="btn ghost" onClick={() => window.print()}>
-                    พิมพ์สรุป
-                  </button>
-                  <button type="button" className="btn ghost" onClick={reset}>
-                    เริ่มใหม่
-                  </button>
-                </div>
-                <p className="note">ผลเบื้องต้นตาม วสท. 2565 / IEC 62305 ต้องให้วิศวกรตรวจสอบกับต้นฉบับมาตรฐานก่อนใช้งานจริง</p>
+        <main className="center">
+          <header className="head-bar">
+            <div className="head-brand">
+              <Logo />
+              <span>Lightning Risk &amp; Design</span>
+              <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={theme === "dark" ? "พื้นขาว" : "พื้นดำ"}>
+                {theme === "dark" ? <IcoSun /> : <IcoMoon />}
+              </button>
+            </div>
+            <div className="head-title">
+              <h1>{view === 5 ? "สรุปผล" : titles[view]}</h1>
+              <p>{view === 5 ? "ทั้ง 5 ขั้น ตาม วสท. 2565 / IEC 62305" : `ขั้นที่ ${view + 1} จาก 5 · ประเมินความเสี่ยงและออกแบบระบบป้องกันฟ้าผ่า`}</p>
+            </div>
+            <div className="strip">
+              <span className="strip-r1 num">
+                R1 <b>{sci(R1base)}</b>
+              </span>
+              <span className="tag">Class {res.cls}</span>
+              <div className="strip-gauge">
+                <Gauge res={res} compact />
               </div>
+            </div>
+          </header>
+
+          <div className="content">
+            {view === 5 ? (
+              summaryView
+            ) : (
+              <section className="stepbody" key={view}>
+                {stepBody(view)}
+                <div className="actions">
+                  {s.done[view] && <span className="done-note">ยืนยันแล้ว</span>}
+                  <button type="button" className="btn" onClick={() => next(view)}>
+                    {view < 4 ? "ถัดไป" : "ดูสรุป"}
+                  </button>
+                </div>
+              </section>
             )}
-          </section>
+          </div>
+          <div className="foot-inline">{foot}</div>
+        </main>
 
-          <aside className="panel">
-            <div className="card">
-              <h4>ความเสี่ยงต่อชีวิต R1</h4>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-                <span className="tag">Class {res.cls}</span>
-                <span style={{ fontSize: 14 }}>{reqText}</span>
-              </div>
-              <Gauge res={res} />
+        <aside className="side">
+          <div className="box">
+            <h4>ความเสี่ยงต่อชีวิต R1</h4>
+            <div className="box-row">
+              <span className="tag">Class {res.cls}</span>
+              <span>{reqText}</span>
             </div>
-            <div className="card sketch">
-              <h4>ภาพด้านข้างอาคาร</h4>
-              <Sketch L={r.L} H={r.H} h={d.rodHeight} cls={res.cls} nDown={Math.max(2, Math.ceil(res.down.count / 2))} angle={res.air.angle} />
-              <p className="cap">
-                เส้นประสีฟ้า = ทรงกลมกลิ้ง r {res.air.sphereR} ม. · กรวยจาง = มุมป้องกันที่ระดับหลังคา · เส้นแนวดิ่ง = ตัวนำลงดินด้านนี้
-              </p>
-            </div>
-          </aside>
-        </div>
+            <Gauge res={res} />
+          </div>
+          <div className="box sketch">
+            <h4>ภาพด้านข้างอาคาร</h4>
+            <Sketch L={r.L} H={r.H} h={d.rodHeight} cls={res.cls} nDown={Math.max(2, Math.ceil(res.down.count / 2))} angle={res.air.angle} />
+            <p className="cap">
+              เส้นประสีฟ้า = ทรงกลมกลิ้ง r {res.air.sphereR} ม. · กรวยจาง = มุมป้องกันที่ระดับหลังคา · เส้นแนวดิ่ง = ตัวนำลงดินด้านนี้
+            </p>
+          </div>
+          {foot}
+        </aside>
 
-        <footer className="foot">
-          <p>แจกฟรีโดย {footCredit}</p>
-          <p>ผลคำนวณเบื้องต้นตาม วสท. 2565 / IEC 62305 ไม่ใช่รายงานยื่นขออนุญาต ค่าที่กรอกเก็บไว้ในเครื่องของคุณเท่านั้น</p>
-        </footer>
+        {/* มือถือ: แถบล่าง 5 ขั้น + ปุ่มกลมสรุปผล */}
+        <nav className="tabbar" aria-label="ขั้นตอน">
+          {titles.map((t, i) => (
+            <button key={i} type="button" className={"tab" + (view === i ? " on" : "")} onClick={() => goto(i)} aria-label={`${i + 1}. ${t}`}>
+              {STEP_ICONS[i]}
+              {s.done[i] && (
+                <span className="nav-tick">
+                  <Tick />
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
+        <button type="button" className={"fab" + (allDone ? "" : " dim") + (view === 5 ? " on" : "")} onClick={openSummary} aria-label="สรุปผล" aria-disabled={!allDone}>
+          <IcoSummary />
+        </button>
+
         {toast && <div className="toast">{toast}</div>}
-      </main>
+      </div>
 
       {/* หน้าพิมพ์ A4 */}
       <div className="sheet">
