@@ -329,6 +329,133 @@ function Sketch({ L, H, h, cls, nDown, angle }: { L: number; H: number; h: numbe
   );
 }
 
+/* ---------------- แปลนหลังคา: ตาข่ายและตัวนำลงดิน ---------------- */
+
+function RoofPlan({ L, W, mesh, nDown }: { L: number; W: number; mesh: number; nDown: number }) {
+  const VW = 360;
+  const VH = 240;
+  const pad = 30;
+  const sc = Math.min((VW - pad * 2) / L, (VH - pad * 2) / W);
+  const ox = (VW - L * sc) / 2;
+  const oy = (VH - W * sc) / 2;
+  const X = (x: number) => ox + x * sc;
+  const Y = (y: number) => oy + y * sc;
+
+  const vPositions: number[] = [];
+  for (let x = mesh; x < L; x += mesh) vPositions.push(x);
+  const hPositions: number[] = [];
+  for (let y = mesh; y < W; y += mesh) hPositions.push(y);
+  const perimCount = Math.max(2, Math.min(nDown, 16));
+  const perim: { x: number; y: number }[] = Array.from({ length: perimCount }, (_, i) => {
+    const t = (i / perimCount) * 2 * (L + W);
+    if (t < L) return { x: t, y: 0 };
+    if (t < L + W) return { x: L, y: t - L };
+    if (t < 2 * L + W) return { x: L - (t - L - W), y: W };
+    return { x: 0, y: W - (t - 2 * L - W) };
+  });
+
+  return (
+    <svg viewBox={`0 0 ${VW} ${VH}`} role="img" aria-label="แปลนหลังคาแสดงตาข่ายตัวนำและตำแหน่งตัวนำลงดิน">
+      <rect x={X(0)} y={Y(0)} width={L * sc} height={W * sc} fill="#FFFFFF" stroke="#2B1A52" strokeWidth="1.5" />
+      {vPositions.map((x) => (
+        <line key={"v" + x} x1={X(x)} y1={Y(0)} x2={X(x)} y2={Y(W)} stroke="#8B3DFF" strokeWidth="1.2" strokeDasharray="3 3" />
+      ))}
+      {hPositions.map((y) => (
+        <line key={"h" + y} x1={X(0)} y1={Y(y)} x2={X(L)} y2={Y(y)} stroke="#8B3DFF" strokeWidth="1.2" strokeDasharray="3 3" />
+      ))}
+      {perim.map((p, i) => (
+        <circle key={i} cx={X(p.x)} cy={Y(p.y)} r="4" fill="#2B1A52" />
+      ))}
+      <text x={X(L / 2)} y={Y(W) + 18} textAnchor="middle" fontSize="10" fill="#3A4A4A">
+        {fmt(L, 1)} ม.
+      </text>
+      <text x={X(L) + 8} y={Y(W / 2)} fontSize="10" fill="#3A4A4A">
+        {fmt(W, 1)} ม.
+      </text>
+    </svg>
+  );
+}
+
+/* ---------------- แปลนรอบอาคาร: รากสายดิน ---------------- */
+
+function SitePlan({ L, W, nDown, ringOk }: { L: number; W: number; nDown: number; ringOk: boolean }) {
+  const VW = 360;
+  const VH = 240;
+  const margin = 26;
+  const pad = 42;
+  const sc = Math.min((VW - pad * 2) / L, (VH - pad * 2) / W);
+  const ox = (VW - L * sc) / 2;
+  const oy = (VH - W * sc) / 2;
+  const X = (x: number) => ox + x * sc;
+  const Y = (y: number) => oy + y * sc;
+  const m = margin;
+
+  const corners = [
+    { x: 0, y: 0 },
+    { x: L, y: 0 },
+    { x: L, y: W },
+    { x: 0, y: W },
+  ];
+
+  return (
+    <svg viewBox={`0 0 ${VW} ${VH}`} role="img" aria-label="แปลนรอบอาคารแสดงรากสายดิน">
+      <rect
+        x={X(0) - m}
+        y={Y(0) - m}
+        width={L * sc + m * 2}
+        height={W * sc + m * 2}
+        fill="none"
+        stroke={ringOk ? "#2F8F72" : "#E39A2B"}
+        strokeWidth="2"
+        strokeDasharray="6 4"
+        rx="6"
+      />
+      <rect x={X(0)} y={Y(0)} width={L * sc} height={W * sc} fill="#FFFFFF" stroke="#2B1A52" strokeWidth="1.5" />
+      {corners.map((c, i) => (
+        <g key={i}>
+          <line x1={X(c.x)} y1={Y(c.y)} x2={X(c.x) + (c.x === 0 ? -m : m)} y2={Y(c.y) + (c.y === 0 ? -m : m)} stroke="#6C2EB5" strokeWidth="2" />
+          <circle cx={X(c.x) + (c.x === 0 ? -m : m)} cy={Y(c.y) + (c.y === 0 ? -m : m)} r="4" fill="#6C2EB5" />
+        </g>
+      ))}
+      <text x={VW / 2} y={VH - 6} textAnchor="middle" fontSize="10" fill="#3A4A4A">
+        เส้นประ = {ringOk ? "วงแหวน Type B ใช้ได้" : "วงแหวนเล็กไป ต้องต่อเพิ่ม"} · จุด = ตัวนำลงดิน {nDown} เส้น
+      </text>
+    </svg>
+  );
+}
+
+/* ---------------- ผัง SPD อย่างง่าย ---------------- */
+
+function SpdPanel({ iimp, inKa }: { iimp: number; inKa: number }) {
+  return (
+    <svg viewBox="0 0 360 220" role="img" aria-label="ผังการติดตั้ง SPD ที่ตู้เมนและตู้ย่อยอย่างง่าย">
+      <line x1="180" y1="6" x2="180" y2="40" stroke="#2B1A52" strokeWidth="2.5" />
+      <polygon points="172,20 188,20 180,34" fill="#2B1A52" />
+      <rect x="90" y="40" width="180" height="56" rx="8" fill="#FFFFFF" stroke="#2B1A52" strokeWidth="1.5" />
+      <text x="180" y="62" textAnchor="middle" fontSize="12" fontWeight="700" fill="#2B1A52">
+        ตู้เมน (MDB)
+      </text>
+      <rect x="98" y="70" width="164" height="20" rx="5" fill="#F3EBFF" stroke="#8B3DFF" strokeWidth="1.3" />
+      <text x="180" y="84" textAnchor="middle" fontSize="9.5" fill="#5A2499">
+        SPD Type 1 · Iimp {fmt(iimp, 2)} kA/ขั้ว
+      </text>
+      <line x1="180" y1="96" x2="180" y2="128" stroke="#2B1A52" strokeWidth="2" />
+      <rect x="100" y="128" width="160" height="56" rx="8" fill="#FFFFFF" stroke="#2B1A52" strokeWidth="1.5" />
+      <text x="180" y="150" textAnchor="middle" fontSize="12" fontWeight="700" fill="#2B1A52">
+        ตู้ย่อย (DB)
+      </text>
+      <rect x="108" y="158" width="144" height="20" rx="5" fill="#F3EBFF" stroke="#8B3DFF" strokeWidth="1.3" />
+      <text x="180" y="172" textAnchor="middle" fontSize="10" fill="#5A2499">
+        SPD Type 2 · In {inKa} kA
+      </text>
+      <line x1="180" y1="184" x2="180" y2="210" stroke="#2B1A52" strokeWidth="2" strokeDasharray="3 3" />
+      <text x="180" y="218" textAnchor="middle" fontSize="9.5" fill="#3A4A4A">
+        → อุปกรณ์ปลายทาง (เพิ่ม Type 3 ถ้าไกลเกิน 10 ม.)
+      </text>
+    </svg>
+  );
+}
+
 /* ---------------- ตัวแอป ---------------- */
 
 const TYPE_OPTIONS = (Object.keys(PRESETS) as BuildingType[]).map((k) => ({ v: k, label: PRESETS[k].label }));
@@ -941,15 +1068,65 @@ export default function LightningApp() {
                   <Gauge res={res} compact />
                 </div>
               </div>
-              <div className="canvas-stage sketch">
-                <Sketch L={r.L} H={r.H} h={d.rodHeight} cls={res.cls} nDown={Math.max(2, Math.ceil(res.down.count / 2))} angle={res.air.angle} />
-              </div>
-              <div className="canvas-views">
-                <span className="mini">มุมมอง: ด้านข้างอาคาร</span>
-              </div>
-              <p className="cap">
-                เส้นประสีม่วง = ทรงกลมกลิ้ง r {res.air.sphereR} ม. · กรวยจาง = มุมป้องกันที่ระดับหลังคา · เส้นแนวดิ่ง = ตัวนำลงดินด้านนี้
-              </p>
+              {(() => {
+                const viewStep = Math.min(s.open, 4);
+                if (viewStep <= 1) {
+                  return (
+                    <>
+                      <div className="canvas-stage sketch">
+                        <Sketch L={r.L} H={r.H} h={d.rodHeight} cls={res.cls} nDown={Math.max(2, Math.ceil(res.down.count / 2))} angle={res.air.angle} />
+                      </div>
+                      <div className="canvas-views">
+                        <span className="mini">มุมมอง: ด้านข้างอาคาร</span>
+                      </div>
+                      <p className="cap">
+                        เส้นประสีม่วง = ทรงกลมกลิ้ง r {res.air.sphereR} ม. · กรวยจาง = มุมป้องกันที่ระดับหลังคา · เส้นแนวดิ่ง = ตัวนำลงดินด้านนี้
+                      </p>
+                    </>
+                  );
+                }
+                if (viewStep === 2) {
+                  return (
+                    <>
+                      <div className="canvas-stage sketch">
+                        <RoofPlan L={r.L} W={r.W} mesh={res.air.mesh} nDown={res.down.count} />
+                      </div>
+                      <div className="canvas-views">
+                        <span className="mini">มุมมอง: แปลนหลังคา</span>
+                      </div>
+                      <p className="cap">
+                        เส้นประสีม่วง = ตาข่ายล่อฟ้า {res.air.mesh}×{res.air.mesh} ม. · จุดสีกรมท่า = ตัวนำลงดินรอบอาคาร {res.down.count} เส้น
+                      </p>
+                    </>
+                  );
+                }
+                if (viewStep === 3) {
+                  return (
+                    <>
+                      <div className="canvas-stage sketch">
+                        <SitePlan L={r.L} W={r.W} nDown={res.down.count} ringOk={res.earth.typeB.ok} />
+                      </div>
+                      <div className="canvas-views">
+                        <span className="mini">มุมมอง: แปลนรอบอาคาร (รากสายดิน)</span>
+                      </div>
+                      <p className="cap">
+                        เส้นประรอบอาคาร = วงแหวนสายดิน Type B (l1 ≥ {fmt(res.earth.l1, 1)} ม.) · เส้นมุม = จุดต่อตัวนำลงดินแต่ละเส้น
+                      </p>
+                    </>
+                  );
+                }
+                return (
+                  <>
+                    <div className="canvas-stage sketch">
+                      <SpdPanel iimp={res.spd.type1.iimpPerPole} inKa={res.spd.type2.inKa} />
+                    </div>
+                    <div className="canvas-views">
+                      <span className="mini">มุมมอง: ผังตู้ไฟและ SPD</span>
+                    </div>
+                    <p className="cap">ตู้เมนติด SPD Type 1 ป้องกันฟ้าผ่าตรง ตู้ย่อยติด SPD Type 2 ป้องกันแรงดันเกินตกค้าง</p>
+                  </>
+                );
+              })()}
             </div>
           </aside>
         </div>
