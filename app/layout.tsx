@@ -1,5 +1,13 @@
 import type { Metadata, Viewport } from "next";
+import { Anuphan } from "next/font/google";
 import "./globals.css";
+
+const anuphan = Anuphan({
+  subsets: ["thai", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-anuphan",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Lightning Risk & Design · ประเมินความเสี่ยงและออกแบบระบบป้องกันฟ้าผ่า",
@@ -21,7 +29,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="th">
+    <html lang="th" className={anuphan.variable}>
       <body>{children}</body>
     </html>
   );
